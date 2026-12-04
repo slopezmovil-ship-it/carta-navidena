@@ -68,18 +68,45 @@
     const nuevos = [...e.target.files].filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
     const lugar = MAX_FOTOS - fotos.length;
     if (nuevos.length > lugar) avisar(`Solo caben ${MAX_FOTOS} fotos; se agregaron las primeras ${lugar}.`);
-    nuevos.slice(0, lugar).forEach((archivo) => fotos.push({ archivo, vista: URL.createObjectURL(archivo), pie: "" }));
+    nuevos.slice(0, lugar).forEach((archivo) => {
+      const f = { archivo, vista: URL.createObjectURL(archivo), pie: "" };
+      // Se prepara de una vez: en Android el archivo elegido puede dejar de poder leerse más tarde
+      f.lista = prepararFoto(archivo).then((b) => (f.archivo = b)).catch((err) => {
+        console.error("Foto no válida", archivo.name, archivo.type, archivo.size, err);
+        const i = fotos.indexOf(f);
+        if (i >= 0) { fotos.splice(i, 1); if (cuadro > i) cuadro--; pintarFotos(); }
+        avisar(`No se pudo abrir la foto «${archivo.name}». Si está solo en la nube (Google Fotos), descárgala al teléfono y vuelve a agregarla.`, true);
+        return null;
+      });
+      fotos.push(f);
+    });
     e.target.value = "";
     pintarFotos();
   });
 
-  // Reduce la foto en el propio teléfono antes de subirla (más rápido y liviano)
-  async function comprimir(archivo, max = 1600, calidad = 0.85) {
-    let img;
-    try { img = await createImageBitmap(archivo, { imageOrientation: "from-image" }); }
-    catch {
-      img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(archivo); });
+  const seAbre = (b) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth > 0); i.onerror = () => ok(false); i.src = URL.createObjectURL(b); });
+
+  // Copia la foto a memoria y la reduce. Si no se puede reducir, usa el original si es liviano.
+  async function prepararFoto(archivo) {
+    const datos = new Blob([await archivo.arrayBuffer()], { type: archivo.type || "image/jpeg" });
+    try { return await comprimir(datos); }
+    catch (err) {
+      try { return await comprimir(datos, 1200, 0.8, true); } catch {}
+      if (datos.size <= 4 * 1024 * 1024 && /^image\/(jpeg|png|webp)$/.test(datos.type) && (await seAbre(datos))) return datos;
+      throw err;
     }
+  }
+
+  // Reduce la foto en el propio teléfono antes de subirla (más rápido y liviano)
+  async function comprimir(archivo, max = 1600, calidad = 0.85, conImagen = false) {
+    let img;
+    const conElemento = () => new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(archivo); });
+    if (conImagen) img = await conElemento();
+    else {
+      try { img = await createImageBitmap(archivo, { imageOrientation: "from-image" }); }
+      catch { img = await conElemento(); }
+    }
+    if (!img.width || !img.height) throw new Error("imagen-vacia");
     const k = Math.min(1, max / Math.max(img.width, img.height));
     const c = document.createElement("canvas");
     c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
@@ -124,6 +151,11 @@
 
     const btn = $("#btn-crear"), prog = $("#progreso");
     btn.disabled = true; prog.hidden = false;
+    // Espera a que terminen de prepararse las fotos; las que fallen se quitan solas con su aviso
+    const antes = fotos.length;
+    prog.textContent = "Preparando fotos…";
+    await Promise.all(fotos.map((f) => f.lista));
+    if (fotos.length < antes) { btn.disabled = false; prog.hidden = true; return; }
     try {
       let { enlace, clave } = edicion || {};
       if (!edicion) {
@@ -140,10 +172,7 @@
         const f = fotos[i];
         if (!f.url) {
           prog.textContent = `Subiendo foto ${i + 1} de ${fotos.length}…`;
-          let cuerpo;
-          try { cuerpo = await comprimir(f.archivo); }
-          catch { throw new Error(`No se pudo leer la foto ${i + 1}. Prueba con otra (JPG o PNG).`); }
-          const r = await api("/api/foto", { method: "POST", headers: { "Content-Type": "image/jpeg", "x-enlace": enlace, "x-clave": clave }, body: cuerpo });
+          const r = await api("/api/foto", { method: "POST", headers: { "Content-Type": "image/jpeg", "x-enlace": enlace, "x-clave": clave }, body: f.archivo });
           f.url = r.url;
         }
         urls.push(f.url);
