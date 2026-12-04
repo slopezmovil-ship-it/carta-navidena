@@ -14,6 +14,7 @@ data/            ← un archivo .json por persona (el nombre del archivo = su en
 fotos/<enlace>/  ← las fotos de esa persona
 crear.html       ← formulario para generar el .json sin tocar código
 tarjeta.html     ← la tarjeta (no hace falta tocarla)
+404.html         ← copia de tarjeta.html, respaldo por si Vercel no aplica la regla de enlaces
 js/escena.js     ← la sala pintada en canvas (fuego, luces, paralaje)
 js/musica.js     ← la música de caja musical y el sonido de la chimenea
 ```
