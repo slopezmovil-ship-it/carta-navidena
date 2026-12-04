@@ -27,7 +27,9 @@ async function cargar() {
   Escena.iniciar();
   const enlace = obtenerEnlace();
   try {
-    const r = await fetch(`/data/${encodeURIComponent(enlace)}.json`, { cache: "no-store" });
+    // Primero las tarjetas fijas del proyecto (data/), luego las creadas en el portal
+    let r = await fetch(`/data/${encodeURIComponent(enlace)}.json`, { cache: "no-store" });
+    if (!r.ok) r = await fetch(`/api/tarjeta?e=${encodeURIComponent(enlace)}`, { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
     datos = await r.json();
   } catch (e) {

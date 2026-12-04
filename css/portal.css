@@ -1,0 +1,67 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh;
+  font-family: "Nunito", system-ui, sans-serif; color: #3a2a1e;
+  background: radial-gradient(ellipse at 50% 0%, #5c1d1f, #1a0607 70%) fixed;
+}
+main { max-width: 680px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 14px 70px; }
+.cabecera { text-align: center; color: #fff6e0; margin-bottom: 18px; }
+.cabecera h1 {
+  font-family: "Mountains of Christmas", serif; color: #f5c76b; margin: 8px 0 6px;
+  font-size: clamp(2.1rem, 9vw, 3rem); line-height: 1.05; text-shadow: 0 0 18px rgba(255,200,90,.45), 0 3px 0 #6b1418;
+}
+.cabecera p { margin: 0 0 12px; opacity: .85; }
+.ver-ejemplo { color: #f5c76b; font-weight: 800; text-decoration: none; }
+.bloque {
+  background: #fdf6e3; border-radius: 14px; padding: 18px 16px; margin-bottom: 14px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.35);
+}
+h2 { margin: 0 0 10px; font-size: 1.12rem; color: #a3122a; display: flex; align-items: center; gap: 8px; }
+h3 { margin: 0 0 6px; font-size: 1rem; }
+.num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #a3122a; color: #fff; font-size: .9rem; }
+label { display: block; font-weight: 800; font-size: .92rem; margin: 12px 0 0; }
+label small { font-weight: 600; opacity: .65; }
+input, textarea {
+  display: block; width: 100%; margin-top: 5px; padding: 11px 12px;
+  border: 2px solid #e6d8b8; border-radius: 10px; font: 600 1rem "Nunito", sans-serif; color: #3a2a1e; background: #fff;
+}
+input:focus, textarea:focus { outline: none; border-color: #e6b84a; }
+textarea { resize: vertical; }
+.casilla { display: flex; align-items: center; gap: 10px; }
+.casilla input { width: 22px; height: 22px; margin: 0; }
+.ayuda { margin: 4px 0 0; font-size: .86rem; opacity: .75; }
+.aviso { background: #fff3cd; color: #6b4a00; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; font-weight: 700; }
+.aviso.error { background: #fde2e2; color: #8a1020; }
+
+button, .boton-subir, .suave, .principal {
+  font: 800 1rem "Nunito", sans-serif; border: none; border-radius: 999px; padding: 12px 20px; cursor: pointer;
+  text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.principal { background: linear-gradient(180deg, #ffe08a, #e6b84a); color: #3a1a00; box-shadow: 0 5px 0 #a87a1e; }
+.principal:active { transform: translateY(3px); box-shadow: 0 2px 0 #a87a1e; }
+.principal:disabled { opacity: .55; cursor: default; }
+.suave { background: #efe3c8; color: #3a2a1e; }
+.boton-subir { margin-top: 12px; background: #1f6b36; color: #fff; }
+#btn-crear { width: 100%; font-size: 1.15rem; padding: 16px; margin-top: 4px; }
+.progreso { text-align: center; color: #fff6e0; font-weight: 800; }
+
+#fotos { display: grid; gap: 10px; margin-top: 10px; }
+.foto-item { display: grid; grid-template-columns: 76px 1fr; gap: 10px; align-items: start; background: #fff; border-radius: 12px; padding: 8px; border: 2px solid #efe3c8; }
+.foto-item img { width: 76px; height: 76px; object-fit: cover; border-radius: 6px; background: #ddd; }
+.foto-item input { margin-top: 0; }
+.foto-controles { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.foto-controles button { padding: 6px 10px; font-size: .85rem; background: #f3ead6; color: #3a2a1e; }
+.foto-controles button.activo { background: #e6b84a; }
+.foto-controles button.quitar { background: #f6d5d5; color: #8a1020; }
+
+#mis-tarjetas ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+#mis-tarjetas li { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff; border-radius: 10px; padding: 10px 12px; flex-wrap: wrap; }
+#mis-tarjetas li a { font-weight: 800; color: #1f6b36; text-decoration: none; font-size: .9rem; }
+
+.resultado { text-align: center; }
+.enlace-caja { background: #fff; border: 2px dashed #e6b84a; border-radius: 10px; padding: 12px; margin: 10px 0; word-break: break-all; }
+.enlace-caja code { font-size: .95rem; color: #1f6b36; font-weight: 700; }
+.acciones { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+.secreto { background: #fff7e6; border-radius: 12px; padding: 14px; margin: 14px 0; text-align: left; }
+.secreto .enlace-caja code { color: #8a1020; font-size: .8rem; }
+input[type="file"], [hidden] { display: none !important; }

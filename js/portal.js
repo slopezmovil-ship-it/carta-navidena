@@ -1,0 +1,217 @@
+/* Portal de autoservicio: arma una tarjeta, sube las fotos y entrega el enlace. */
+(() => {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const MAX_FOTOS = 10;
+  const params = new URLSearchParams(location.search);
+  let fotos = []; // { archivo?: File, url?: string, vista: string, pie: string }
+  let cuadro = 0;
+  let edicion = null; // { enlace, clave } al editar una tarjeta existente
+  let requiereCodigo = false;
+
+  /* ---------- avisos ---------- */
+  function avisar(msg, error = false) {
+    const a = $("#aviso");
+    a.textContent = msg; a.hidden = !msg; a.classList.toggle("error", error);
+    if (msg) a.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  /* ---------- mis tarjetas (guardadas en este navegador) ---------- */
+  const CLAVE_LS = "mis-tarjetas-navidad";
+  const misTarjetas = () => { try { return JSON.parse(localStorage.getItem(CLAVE_LS)) || []; } catch { return []; } };
+  function recordar(t) {
+    const lista = misTarjetas().filter((x) => x.enlace !== t.enlace);
+    lista.unshift(t);
+    localStorage.setItem(CLAVE_LS, JSON.stringify(lista.slice(0, 30)));
+    pintarMisTarjetas();
+  }
+  function pintarMisTarjetas() {
+    const lista = misTarjetas();
+    $("#mis-tarjetas").hidden = !lista.length;
+    const ul = $("#lista-tarjetas"); ul.innerHTML = "";
+    lista.forEach((t) => {
+      const li = document.createElement("li");
+      const nombre = document.createElement("strong"); nombre.textContent = t.nombre;
+      const enlaces = document.createElement("span");
+      const ver = document.createElement("a"); ver.href = `/${t.enlace}?vistaprevia`; ver.target = "_blank"; ver.textContent = "Ver";
+      const editar = document.createElement("a"); editar.href = enlaceEditar(t.enlace, t.clave); editar.textContent = "Editar";
+      enlaces.append(ver, " · ", editar);
+      li.append(nombre, enlaces); ul.appendChild(li);
+    });
+  }
+  const enlaceTarjeta = (e) => `${location.origin}/${e}`;
+  const enlaceEditar = (e, c) => `${location.origin}/crear?editar=${encodeURIComponent(e)}&clave=${encodeURIComponent(c)}`;
+
+  /* ---------- fotos ---------- */
+  function pintarFotos() {
+    const cont = $("#fotos"); cont.innerHTML = "";
+    if (cuadro >= fotos.length) cuadro = 0;
+    fotos.forEach((f, i) => {
+      const item = document.createElement("div"); item.className = "foto-item";
+      const img = document.createElement("img"); img.src = f.vista; img.alt = "";
+      const der = document.createElement("div");
+      const pie = document.createElement("input");
+      pie.maxLength = 90; pie.placeholder = "Pie de foto (ej. Nuestro viaje a la playa)"; pie.value = f.pie;
+      pie.addEventListener("input", () => { f.pie = pie.value; });
+      const ctl = document.createElement("div"); ctl.className = "foto-controles";
+      const btn = (txt, fn, cls) => { const b = document.createElement("button"); b.type = "button"; b.textContent = txt; if (cls) b.className = cls; b.onclick = fn; ctl.appendChild(b); return b; };
+      btn("★ Cuadro", () => { cuadro = i; pintarFotos(); }, i === cuadro ? "activo" : "");
+      if (i > 0) btn("↑", () => { [fotos[i - 1], fotos[i]] = [fotos[i], fotos[i - 1]]; if (cuadro === i) cuadro--; else if (cuadro === i - 1) cuadro++; pintarFotos(); });
+      if (i < fotos.length - 1) btn("↓", () => { [fotos[i + 1], fotos[i]] = [fotos[i], fotos[i + 1]]; if (cuadro === i) cuadro++; else if (cuadro === i + 1) cuadro--; pintarFotos(); });
+      btn("Quitar", () => { fotos.splice(i, 1); if (cuadro > i) cuadro--; pintarFotos(); }, "quitar");
+      der.append(pie, ctl); item.append(img, der); cont.appendChild(item);
+    });
+    $(".boton-subir").style.display = fotos.length >= MAX_FOTOS ? "none" : "";
+  }
+  $("#selector").addEventListener("change", (e) => {
+    const nuevos = [...e.target.files].filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
+    const lugar = MAX_FOTOS - fotos.length;
+    if (nuevos.length > lugar) avisar(`Solo caben ${MAX_FOTOS} fotos; se agregaron las primeras ${lugar}.`);
+    nuevos.slice(0, lugar).forEach((archivo) => fotos.push({ archivo, vista: URL.createObjectURL(archivo), pie: "" }));
+    e.target.value = "";
+    pintarFotos();
+  });
+
+  // Reduce la foto en el propio teléfono antes de subirla (más rápido y liviano)
+  async function comprimir(archivo, max = 1600, calidad = 0.85) {
+    let img;
+    try { img = await createImageBitmap(archivo, { imageOrientation: "from-image" }); }
+    catch {
+      img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(archivo); });
+    }
+    const k = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", calidad));
+    if (!blob) throw new Error("no-se-pudo-leer");
+    return blob;
+  }
+
+  /* ---------- API ---------- */
+  async function api(url, opciones) {
+    const r = await fetch(url, opciones);
+    let d = {}; try { d = await r.json(); } catch {}
+    if (!r.ok) throw new Error(d.error || `Error ${r.status}`);
+    return d;
+  }
+
+  /* ---------- formulario ---------- */
+  const valor = (id) => $("#" + id).value.trim();
+  function datosFormulario(urls) {
+    const d = {
+      nombre: valor("nombre"), de: valor("de"), titulo: valor("titulo"),
+      saludoCarta: valor("saludoCarta"), mensaje: $("#mensaje").value.trim(), firma: $("#firma").value.trim(),
+      fotos: fotos.map((f, i) => ({ src: urls[i], pie: f.pie.trim() })),
+    };
+    d.fotoCuadro = urls.length ? urls[cuadro] : null;
+    if (valor("abrirDesde")) d.abrirDesde = valor("abrirDesde");
+    if (!$("#musica").checked) d.musica = false;
+    if (valor("validoPor")) d.vale = { validoPor: valor("validoPor"), nota: valor("nota"), vence: valor("vence") };
+    return d;
+  }
+
+  async function enviar(e) {
+    e.preventDefault();
+    avisar("");
+    if (!valor("nombre")) { avisar("Escribe el nombre de quien recibe la tarjeta.", true); $("#nombre").focus(); return; }
+    if (!$("#mensaje").value.trim()) { avisar("Escribe tu mensaje.", true); $("#mensaje").focus(); return; }
+    if (requiereCodigo && !edicion && !valor("codigo")) { avisar("Escribe la clave del portal.", true); $("#codigo").focus(); return; }
+
+    const btn = $("#btn-crear"), prog = $("#progreso");
+    btn.disabled = true; prog.hidden = false;
+    try {
+      let { enlace, clave } = edicion || {};
+      if (!edicion) {
+        prog.textContent = "Preparando tu tarjeta…";
+        ({ enlace, clave } = await api("/api/tarjeta", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ accion: "iniciar", nombre: valor("nombre"), codigo: valor("codigo") }),
+        }));
+        edicion = { enlace, clave };
+        recordar({ enlace, clave, nombre: valor("nombre") });
+      }
+      const urls = [];
+      for (let i = 0; i < fotos.length; i++) {
+        const f = fotos[i];
+        if (!f.url) {
+          prog.textContent = `Subiendo foto ${i + 1} de ${fotos.length}…`;
+          let cuerpo;
+          try { cuerpo = await comprimir(f.archivo); }
+          catch { throw new Error(`No se pudo leer la foto ${i + 1}. Prueba con otra (JPG o PNG).`); }
+          const r = await api("/api/foto", { method: "POST", headers: { "Content-Type": "image/jpeg", "x-enlace": enlace, "x-clave": clave }, body: cuerpo });
+          f.url = r.url;
+        }
+        urls.push(f.url);
+      }
+      prog.textContent = "Guardando…";
+      await api("/api/tarjeta", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accion: "guardar", enlace, clave, datos: datosFormulario(urls) }),
+      });
+      recordar({ enlace, clave, nombre: valor("nombre") });
+      mostrarResultado(enlace, clave);
+    } catch (err) {
+      avisar(err.message || "Algo salió mal. Intenta de nuevo.", true);
+    } finally {
+      btn.disabled = false; prog.hidden = true;
+    }
+  }
+
+  function mostrarResultado(enlace, clave) {
+    const url = enlaceTarjeta(enlace), urlEditar = enlaceEditar(enlace, clave);
+    $("#formulario").hidden = true; $("#resultado").hidden = false;
+    $("#enlace").textContent = url;
+    $("#enlace-editar").textContent = urlEditar;
+    $("#btn-ver").href = `/${enlace}?vistaprevia`;
+    $("#btn-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(`🎄 Tengo una sorpresa de Navidad para ti: ${url}`);
+    const copiar = (texto, boton, listo) => async () => {
+      try { await navigator.clipboard.writeText(texto); } catch { prompt("Copia el enlace:", texto); return; }
+      const antes = boton.textContent; boton.textContent = listo; setTimeout(() => (boton.textContent = antes), 1800);
+    };
+    $("#btn-copiar").onclick = copiar(url, $("#btn-copiar"), "¡Copiado! ✓");
+    $("#btn-copiar-editar").onclick = copiar(urlEditar, $("#btn-copiar-editar"), "¡Copiado! ✓");
+    $("#resultado").scrollIntoView({ behavior: "smooth" });
+  }
+
+  $("#btn-otra").onclick = () => { location.href = "/crear"; };
+  $("#formulario").addEventListener("submit", enviar);
+
+  /* ---------- editar una tarjeta existente ---------- */
+  async function cargarEdicion(enlace, clave) {
+    const d = await api(`/api/tarjeta?e=${encodeURIComponent(enlace)}&clave=${encodeURIComponent(clave)}`);
+    edicion = { enlace, clave };
+    for (const id of ["nombre", "de", "titulo", "saludoCarta", "mensaje", "firma", "abrirDesde"]) $("#" + id).value = d[id] || "";
+    $("#musica").checked = d.musica !== false;
+    if (d.vale) { $("#validoPor").value = d.vale.validoPor || ""; $("#nota").value = d.vale.nota || ""; $("#vence").value = d.vale.vence || ""; }
+    fotos = (d.fotos || []).map((f) => ({ url: f.src, vista: f.src, pie: f.pie || "" }));
+    cuadro = Math.max(0, fotos.findIndex((f) => f.url === d.fotoCuadro));
+    pintarFotos();
+    $("#btn-crear").textContent = "💾 Guardar cambios";
+    $(".cabecera h1").textContent = d.nombre ? `Editando la tarjeta de ${d.nombre}` : "Editar tarjeta";
+    recordar({ enlace, clave, nombre: d.nombre || enlace });
+  }
+
+  /* ---------- inicio ---------- */
+  (async () => {
+    pintarMisTarjetas();
+    pintarFotos();
+    try {
+      const estado = await api("/api/estado");
+      if (!estado.listo) {
+        avisar("El portal todavía no tiene dónde guardar las tarjetas. Quien administra el sitio debe activar Vercel Blob (ver README).", true);
+        $("#btn-crear").disabled = true;
+        return;
+      }
+      requiereCodigo = estado.requiereCodigo;
+    } catch {
+      avisar("No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.", true);
+      return;
+    }
+    if (params.get("editar") && params.get("clave")) {
+      try { await cargarEdicion(params.get("editar"), params.get("clave")); }
+      catch (err) { avisar(`No se pudo abrir la tarjeta para editar: ${err.message}`, true); edicion = null; }
+    }
+    $("#bloque-codigo").hidden = !(requiereCodigo && !edicion);
+  })();
+})();

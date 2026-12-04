@@ -2,151 +2,119 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Crear una tarjeta 🎄</title>
-<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
-<style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: Nunito, sans-serif; background: #2a0e0e; color: #3a2a1e; }
-  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; }
-  h1 { font-family: "Mountains of Christmas", serif; color: #f5c76b; text-align: center; font-size: 2.6rem; margin: 10px 0 4px; }
-  .sub { text-align: center; color: #fff6e0; opacity: .8; margin: 0 0 20px; }
-  .tarjeta { background: #fdf6e3; border-radius: 12px; padding: 20px; margin-bottom: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
-  h2 { margin: 0 0 12px; font-size: 1.15rem; color: #c8102e; }
-  label { display: block; font-weight: 800; font-size: .9rem; margin: 12px 0 4px; }
-  label small { font-weight: 600; opacity: .7; }
-  input, textarea { width: 100%; padding: 10px 12px; border: 2px solid #e2d5b8; border-radius: 8px; font: inherit; background: #fff; }
-  textarea { min-height: 150px; resize: vertical; }
-  .fila-foto { display: grid; grid-template-columns: 1fr 2fr auto; gap: 8px; margin-bottom: 8px; }
-  button { font: 800 1rem Nunito, sans-serif; border: none; border-radius: 999px; padding: 10px 18px; cursor: pointer; }
-  .principal { background: #e6b84a; color: #3a1a00; }
-  .suave { background: #efe5cf; color: #3a2a1e; }
-  .quitar { background: #f3d6d6; color: #8a1020; padding: 8px 12px; }
-  pre { background: #1d1410; color: #f5e6c8; padding: 14px; border-radius: 8px; overflow: auto; font-size: .85rem; white-space: pre-wrap; }
-  ol li { margin-bottom: 6px; }
-  code { background: #efe5cf; padding: 1px 6px; border-radius: 4px; }
-  .acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-</style>
+<meta name="theme-color" content="#2a0e0e">
+<title>Crea tu tarjeta de Navidad 🎄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Mountains+of+Christmas:wght@700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/portal.css">
 </head>
 <body>
 <main>
-  <h1>Crear una tarjeta</h1>
-  <p class="sub">Llena los datos y descarga el archivo de la persona.</p>
+  <header class="cabecera">
+    <h1>Crea tu tarjeta de Navidad</h1>
+    <p>Sube tus fotos, escribe tu mensaje y obtén un enlace para compartir.</p>
+    <a class="ver-ejemplo" href="/demo" target="_blank" rel="noopener">👀 Ver un ejemplo</a>
+  </header>
 
-  <section class="tarjeta">
-    <h2>1. ¿Para quién es?</h2>
-    <label>Nombre <input id="nombre" placeholder="Sofía"></label>
-    <label>¿De parte de quién? <input id="de" placeholder="Papá y Mamá"></label>
-    <label>Título grande <small>(opcional)</small> <input id="titulo" placeholder="¡Feliz Navidad, Sofía!"></label>
-    <label>Se puede abrir desde <small>(opcional, antes de eso el regalo queda con candado)</small>
-      <input id="abrirDesde" type="datetime-local"></label>
+  <div id="aviso" class="aviso" hidden></div>
+
+  <section id="mis-tarjetas" class="bloque" hidden>
+    <h2>Mis tarjetas</h2>
+    <p class="ayuda">Guardadas en este teléfono o computadora.</p>
+    <ul id="lista-tarjetas"></ul>
   </section>
 
-  <section class="tarjeta">
-    <h2>2. Fotos instantáneas</h2>
-    <label>Elige las fotos <small>(solo para tomar sus nombres; luego cópialas a la carpeta que te indique abajo)</small>
-      <input id="selector" type="file" accept="image/*" multiple></label>
-    <div id="fotos" style="margin-top:12px"></div>
-    <button class="suave" id="agregar">+ Agregar foto</button>
-  </section>
+  <form id="formulario" novalidate>
+    <section class="bloque" id="bloque-codigo" hidden>
+      <h2>🔑 Clave del portal</h2>
+      <label>Escribe la clave que te dieron
+        <input id="codigo" autocomplete="off">
+      </label>
+    </section>
 
-  <section class="tarjeta">
-    <h2>3. Mensaje personal</h2>
-    <label>Saludo <input id="saludoCarta" placeholder="Querida Sofía:"></label>
-    <label>Mensaje <small>(deja una línea en blanco entre párrafos)</small>
-      <textarea id="mensaje"></textarea></label>
-    <label>Firma <input id="firma" placeholder="Con todo nuestro amor, Papá y Mamá"></label>
-  </section>
+    <section class="bloque">
+      <h2><span class="num">1</span> ¿Para quién es?</h2>
+      <label>Nombre de quien la recibe *
+        <input id="nombre" maxlength="40" placeholder="Sofía" required>
+      </label>
+      <label>¿De parte de quién?
+        <input id="de" maxlength="60" placeholder="Papá y Mamá">
+      </label>
+      <label>Título grande <small>(opcional)</small>
+        <input id="titulo" maxlength="60" placeholder="¡Feliz Navidad, Sofía!">
+      </label>
+    </section>
 
-  <section class="tarjeta">
-    <h2>4. Vale</h2>
-    <label>Válido por: <small>(un monto como $50.00, o cualquier cosa: "Un día de pizza y películas")</small>
-      <input id="validoPor" placeholder="$50.00"></label>
-    <label>Nota pequeña <small>(opcional)</small> <input id="nota" placeholder="Para que te compres lo que tú quieras"></label>
-    <label>Vence <small>(opcional)</small> <input id="vence" placeholder="31 de enero"></label>
-  </section>
+    <section class="bloque">
+      <h2><span class="num">2</span> Fotos instantáneas</h2>
+      <p class="ayuda">Se revelan una por una con su pie de foto. Hasta 10. La marcada con ★ va en el cuadro sobre la chimenea.</p>
+      <div id="fotos"></div>
+      <label class="boton-subir">
+        📷 Agregar fotos
+        <input id="selector" type="file" accept="image/*" multiple hidden>
+      </label>
+    </section>
 
-  <section class="tarjeta">
-    <h2>5. Listo</h2>
+    <section class="bloque">
+      <h2><span class="num">3</span> Tu mensaje</h2>
+      <label>Saludo
+        <input id="saludoCarta" maxlength="80" placeholder="Querida Sofía:">
+      </label>
+      <label>Mensaje *
+        <textarea id="mensaje" maxlength="3000" rows="8" placeholder="Escribe aquí tu mensaje. Deja una línea en blanco para separar párrafos." required></textarea>
+      </label>
+      <label>Firma
+        <textarea id="firma" maxlength="120" rows="2" placeholder="Con todo nuestro amor,&#10;Papá y Mamá"></textarea>
+      </label>
+    </section>
+
+    <section class="bloque">
+      <h2><span class="num">4</span> El vale de regalo</h2>
+      <label>Válido por:
+        <input id="validoPor" maxlength="60" placeholder="¢50,000  ·  o  ·  Un día de pizza y películas">
+      </label>
+      <p class="ayuda">Si escribes un monto (¢50,000) se muestra grande. Déjalo vacío si no quieres vale.</p>
+      <label>Nota pequeña <small>(opcional)</small>
+        <input id="nota" maxlength="120" placeholder="Para que te compres lo que tú quieras">
+      </label>
+      <label>Vence <small>(opcional)</small>
+        <input id="vence" maxlength="40" placeholder="31 de enero">
+      </label>
+    </section>
+
+    <section class="bloque">
+      <h2><span class="num">5</span> Opciones</h2>
+      <label>Se puede abrir desde <small>(opcional: antes de esa hora el regalo tiene candado con cuenta regresiva)</small>
+        <input id="abrirDesde" type="datetime-local">
+      </label>
+      <label class="casilla"><input id="musica" type="checkbox" checked> Música navideña de fondo</label>
+    </section>
+
+    <button id="btn-crear" class="principal" type="submit">🎁 Crear mi tarjeta</button>
+    <p id="progreso" class="progreso" hidden></p>
+  </form>
+
+  <section id="resultado" class="bloque resultado" hidden>
+    <h2>¡Tu tarjeta está lista! 🎉</h2>
+    <p>Comparte este enlace con quien la va a recibir:</p>
+    <div class="enlace-caja"><code id="enlace"></code></div>
     <div class="acciones">
-      <button class="principal" id="generar">Generar</button>
+      <button type="button" id="btn-copiar" class="principal">Copiar enlace</button>
+      <a id="btn-whatsapp" class="suave" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+      <a id="btn-ver" class="suave" target="_blank" rel="noopener">Ver la tarjeta</a>
     </div>
-    <div id="resultado" hidden>
-      <p><strong>Enlace:</strong> <code id="enlace"></code></p>
-      <ol>
-        <li>Descarga el archivo y guárdalo en la carpeta <code>data/</code> del proyecto.</li>
-        <li>Copia las fotos a <code id="carpeta"></code> con los mismos nombres.</li>
-        <li>Vuelve a publicar en Vercel. La tarjeta queda en el enlace de arriba.</li>
-      </ol>
-      <div class="acciones">
-        <button class="principal" id="descargar">⬇️ Descargar archivo</button>
-        <button class="suave" id="copiar">Copiar texto</button>
-      </div>
-      <pre id="json"></pre>
+    <div class="secreto">
+      <h3>🔒 Tu enlace para editar</h3>
+      <p>Guárdalo y <strong>no lo compartas</strong>: con él puedes cambiar textos y fotos después.</p>
+      <div class="enlace-caja"><code id="enlace-editar"></code></div>
+      <button type="button" id="btn-copiar-editar" class="suave">Copiar enlace para editar</button>
     </div>
+    <button type="button" id="btn-otra" class="suave">Crear otra tarjeta</button>
   </section>
 </main>
-
-<script>
-const $ = (s) => document.querySelector(s);
-const sinAcentos = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "");
-let enlace = "";
-
-function agregarFila(archivo = "", pie = "") {
-  const div = document.createElement("div");
-  div.className = "fila-foto";
-  div.innerHTML = `<input class="archivo" placeholder="foto1.jpg"><input class="pie" placeholder="Pie de foto"><button class="quitar" type="button">✕</button>`;
-  div.querySelector(".archivo").value = archivo;
-  div.querySelector(".pie").value = pie;
-  div.querySelector(".quitar").onclick = () => div.remove();
-  $("#fotos").appendChild(div);
-}
-$("#agregar").onclick = () => agregarFila();
-$("#selector").onchange = (e) => {
-  [...e.target.files].forEach((f) => agregarFila(f.name, ""));
-  e.target.value = "";
-};
-agregarFila();
-
-function generar() {
-  const nombre = $("#nombre").value.trim();
-  if (!nombre) { alert("Escribe el nombre"); return; }
-  const base = sinAcentos(nombre).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "tarjeta";
-  if (!enlace.startsWith(base + "-")) {
-    const azar = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
-    enlace = `${base}-${azar}`;
-  }
-  const de = $("#de").value.trim();
-  const datos = { nombre, de };
-  if ($("#titulo").value.trim()) datos.titulo = $("#titulo").value.trim();
-  if ($("#abrirDesde").value) datos.abrirDesde = $("#abrirDesde").value;
-  datos.fotos = [...document.querySelectorAll(".fila-foto")]
-    .map((f) => ({ archivo: f.querySelector(".archivo").value.trim(), pie: f.querySelector(".pie").value.trim() }))
-    .filter((f) => f.archivo)
-    .map((f) => ({ src: `fotos/${enlace}/${f.archivo}`, pie: f.pie }));
-  if ($("#saludoCarta").value.trim()) datos.saludoCarta = $("#saludoCarta").value.trim();
-  datos.mensaje = $("#mensaje").value.trim();
-  if ($("#firma").value.trim()) datos.firma = $("#firma").value.trim().replace(/,\s*/, ",\n");
-  if ($("#validoPor").value.trim()) {
-    datos.vale = { validoPor: $("#validoPor").value.trim() };
-    if ($("#nota").value.trim()) datos.vale.nota = $("#nota").value.trim();
-    if ($("#vence").value.trim()) datos.vale.vence = $("#vence").value.trim();
-  }
-  const texto = JSON.stringify(datos, null, 2);
-  $("#json").textContent = texto;
-  $("#enlace").textContent = `${location.origin}/${enlace}`;
-  $("#carpeta").textContent = `fotos/${enlace}/`;
-  $("#resultado").hidden = false;
-  $("#descargar").onclick = () => {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([texto], { type: "application/json" }));
-    a.download = `${enlace}.json`;
-    a.click();
-  };
-  $("#copiar").onclick = () => navigator.clipboard.writeText(texto);
-}
-$("#generar").onclick = generar;
-</script>
+<script src="/js/portal.js"></script>
 </body>
 </html>
