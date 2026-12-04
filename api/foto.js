@@ -2,6 +2,7 @@
 // POST /api/foto   cabeceras: x-enlace, x-clave   cuerpo: la imagen
 import { configurado, guardar, leerTexto } from "../lib/almacen.js";
 import { responder, leerCuerpo, claveValida, enlaceValido, aleatorio } from "../lib/util.js";
+import { esAdmin } from "../lib/admin.js";
 
 const MAX = 4 * 1024 * 1024;
 
@@ -19,7 +20,7 @@ export default async function handler(req, res) {
     const enlace = req.headers["x-enlace"], clave = req.headers["x-clave"];
     if (!enlaceValido(enlace)) return responder(res, 400, { error: "Enlace inválido" });
     const actual = await leerTexto(`tarjetas/${enlace}/tarjeta.json`);
-    if (!actual || !claveValida(clave, JSON.parse(actual).claveHash)) return responder(res, 403, { error: "Sin permiso" });
+    if (!actual || !(claveValida(clave, JSON.parse(actual).claveHash) || (await esAdmin(clave)))) return responder(res, 403, { error: "Sin permiso" });
 
     const cuerpo = await leerCuerpo(req, MAX);
     const tipo = tipoImagen(cuerpo);

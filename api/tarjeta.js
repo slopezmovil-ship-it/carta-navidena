@@ -2,7 +2,8 @@
 //   GET  /api/tarjeta?e=<enlace>[&clave=...]   lee una tarjeta (con clave: verifica permiso de edición)
 //   POST /api/tarjeta { accion: "iniciar", nombre, codigo }        reserva un enlace y devuelve la clave de edición
 //   POST /api/tarjeta { accion: "guardar", enlace, clave, datos }  guarda o actualiza los textos y fotos
-import { configurado, guardar, leerTexto, fotoPermitida } from "../lib/almacen.js";
+import { configurado, guardar, leerTexto, fotoPermitida, borrar } from "../lib/almacen.js";
+import { esAdmin } from "../lib/admin.js";
 import {
   responder, leerCuerpo, hash, claveValida, aleatorio, enlaceValido, baseEnlace, texto, codigoPortalOk,
 } from "../lib/util.js";
@@ -12,6 +13,11 @@ const ruta = (enlace) => `tarjetas/${enlace}/tarjeta.json`;
 async function leer(enlace) {
   const t = await leerTexto(ruta(enlace));
   return t ? JSON.parse(t) : null;
+}
+
+// Puede editar quien tenga la clave de la tarjeta, o el administrador
+async function permiso(clave, t) {
+  return claveValida(clave, t.claveHash) || (await esAdmin(clave));
 }
 
 function publico(t) {
@@ -56,7 +62,7 @@ export default async function handler(req, res) {
       const t = await leer(enlace);
       if (!t) return responder(res, 404, { error: "No existe" });
       if (clave !== null) {
-        if (!claveValida(clave, t.claveHash)) return responder(res, 403, { error: "Clave incorrecta" });
+        if (!(await permiso(clave, t))) return responder(res, 403, { error: "Clave incorrecta" });
         return responder(res, 200, { ...publico(t), borrador: Boolean(t.borrador) });
       }
       if (t.borrador) return responder(res, 404, { error: "No existe" });
@@ -70,6 +76,7 @@ export default async function handler(req, res) {
 
     if (cuerpo.accion === "iniciar") {
       if (!codigoPortalOk(cuerpo.codigo)) return responder(res, 403, { error: "Clave del portal incorrecta" });
+      if (cuerpo.acepta !== true) return responder(res, 400, { error: "Debes aceptar que cualquier persona con el enlace puede ver la tarjeta" });
       const base = baseEnlace(cuerpo.nombre);
       for (let intento = 0; intento < 5; intento++) {
         const enlace = `${base}-${aleatorio(8)}`;
@@ -86,11 +93,15 @@ export default async function handler(req, res) {
       const { enlace, clave } = cuerpo;
       if (!enlaceValido(enlace)) return responder(res, 400, { error: "Enlace inválido" });
       const actual = await leer(enlace);
-      if (!actual || !claveValida(clave, actual.claveHash)) return responder(res, 403, { error: "Sin permiso para editar esta tarjeta" });
+      if (!actual || !(await permiso(clave, actual))) return responder(res, 403, { error: "Sin permiso para editar esta tarjeta" });
       const datos = limpiar(cuerpo.datos, enlace);
       if (!datos.nombre) return responder(res, 400, { error: "Falta el nombre" });
       const guardado = { ...datos, claveHash: actual.claveHash, creada: actual.creada, actualizada: new Date().toISOString() };
       await guardar(ruta(enlace), JSON.stringify(guardado), "application/json", 60);
+      // Las fotos que se quitaron al editar se borran también del almacenamiento
+      const nuevas = new Set(datos.fotos.map((f) => f.src));
+      const quitadas = (actual.fotos || []).map((f) => f.src).filter((src) => !nuevas.has(src) && fotoPermitida(src, enlace));
+      if (quitadas.length) await borrar(quitadas).catch((e) => console.error("No se pudieron borrar fotos", e));
       return responder(res, 200, { ok: true, enlace });
     }
 

@@ -283,3 +283,18 @@ body.enfocado #saludo { opacity: 0; transform: translateY(-30px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* ---------------- Firma ---------------- */
+.credito {
+  position: fixed; z-index: 30; font: 600 .68rem/1.2 "Nunito", sans-serif;
+  color: rgba(255,240,215,.55); text-decoration: none; letter-spacing: .2px;
+  transition: opacity .8s ease;
+}
+.credito strong { font-weight: 800; color: rgba(245,199,107,.7); }
+#credito-esquina { right: 10px; bottom: max(8px, env(safe-area-inset-bottom)); opacity: .75; text-align: right; }
+body.enfocado #credito-esquina { opacity: 0; pointer-events: none; }
+#credito-final {
+  left: 50%; transform: translateX(-50%); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 58px);
+  font-size: .78rem; opacity: 0; pointer-events: none; white-space: nowrap;
+}
+#credito-final.visible { opacity: 1; pointer-events: auto; }

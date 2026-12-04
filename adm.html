@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2a0e0e">
+<title>Administración · Tarjetas</title>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/portal.css">
+<style>
+  .uso-barra { height: 16px; border-radius: 999px; background: #eadfc6; overflow: hidden; margin: 10px 0 6px; }
+  .uso-barra div { height: 100%; width: 0; background: linear-gradient(90deg, #2f8a4a, #e6b84a); transition: width .8s ease; }
+  .uso-barra.alto div { background: linear-gradient(90deg, #e6b84a, #c8102e); }
+  .cifras { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .cifras div { flex: 1 1 120px; background: #fff; border-radius: 10px; padding: 10px; text-align: center; }
+  .cifras strong { display: block; font-size: 1.4rem; color: #1f6b36; }
+  .cifras span { font-size: .8rem; opacity: .7; }
+  .tarjeta-adm { background: #fff; border-radius: 12px; padding: 12px; border: 2px solid #efe3c8; }
+  .tarjeta-adm + .tarjeta-adm { margin-top: 10px; }
+  .tarjeta-adm h3 { margin: 0; font-size: 1.05rem; }
+  .meta { font-size: .82rem; opacity: .75; margin: 4px 0 8px; word-break: break-all; }
+  .chip { display: inline-block; font-size: .72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #fde2e2; color: #8a1020; margin-left: 6px; vertical-align: middle; }
+  .acciones-adm { display: flex; gap: 6px; flex-wrap: wrap; }
+  .acciones-adm a, .acciones-adm button { padding: 7px 12px; font-size: .85rem; }
+  .peligro { background: #f6d5d5; color: #8a1020; }
+  .fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  #buscar { margin-top: 0; }
+</style>
+</head>
+<body>
+<main>
+  <header class="cabecera">
+    <h1>Administración</h1>
+    <p>Tarjetas creadas en el portal</p>
+  </header>
+
+  <div id="aviso" class="aviso" hidden></div>
+
+  <!-- Crear la clave (solo la primera vez) -->
+  <section id="panel-crear" class="bloque" hidden>
+    <h2>🔐 Crea tu clave de administrador</h2>
+    <p class="ayuda">Es la primera vez que entras. Elige una clave de al menos 8 caracteres y guárdala bien: no se puede recuperar.</p>
+    <form id="form-crear">
+      <label>Clave nueva <input id="nueva" type="password" autocomplete="new-password" minlength="8"></label>
+      <label>Repite la clave <input id="nueva2" type="password" autocomplete="new-password" minlength="8"></label>
+      <button class="principal" style="margin-top:14px">Guardar clave</button>
+    </form>
+  </section>
+
+  <!-- Entrar -->
+  <section id="panel-entrar" class="bloque" hidden>
+    <h2>🔑 Entrar</h2>
+    <form id="form-entrar">
+      <label>Clave de administrador <input id="clave" type="password" autocomplete="current-password"></label>
+      <button class="principal" style="margin-top:14px">Entrar</button>
+    </form>
+  </section>
+
+  <!-- Panel -->
+  <div id="panel" hidden>
+    <section class="bloque">
+      <h2>💾 Espacio usado en Blob</h2>
+      <div class="uso-barra" id="barra"><div></div></div>
+      <p class="ayuda" id="uso-texto"></p>
+      <div class="cifras">
+        <div><strong id="n-tarjetas">0</strong><span>tarjetas</span></div>
+        <div><strong id="n-archivos">0</strong><span>archivos</span></div>
+        <div><strong id="n-borradores">0</strong><span>sin terminar</span></div>
+      </div>
+      <p class="ayuda" style="margin-top:12px">El tráfico y las operaciones del mes se ven en Vercel → tu proyecto → <strong>Usage</strong>.</p>
+      <div class="acciones" style="margin:12px 0 0">
+        <button type="button" class="suave" id="btn-actualizar">🔄 Actualizar</button>
+        <button type="button" class="suave" id="btn-limpiar">🧹 Limpiar sobrantes</button>
+        <button type="button" class="suave" id="btn-salir">Salir</button>
+      </div>
+    </section>
+
+    <section class="bloque">
+      <div class="fila"><h2 style="margin:0">🎄 Tarjetas</h2></div>
+      <input id="buscar" placeholder="Buscar por nombre o enlace" style="margin:10px 0 12px">
+      <div id="lista"></div>
+    </section>
+  </div>
+
+  <footer class="credito">Creado con mucho cariño por <a href="https://flbcr.com" target="_blank" rel="noopener">FLB Services Group</a></footer>
+</main>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  let clave = localStorage.getItem("clave-admin") || "";
+  let tarjetas = [];
+
+  function avisar(msg, error = false) {
+    const a = $("#aviso"); a.textContent = msg; a.hidden = !msg; a.classList.toggle("error", error);
+  }
+  async function api(datos) {
+    const r = await fetch("/api/adm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clave, ...datos }) });
+    let d = {}; try { d = await r.json(); } catch {}
+    if (!r.ok) { const e = new Error(d.error || `Error ${r.status}`); e.estado = r.status; throw e; }
+    return d;
+  }
+  const tam = (b) => b >= 1024 ** 3 ? (b / 1024 ** 3).toFixed(2) + " GB" : b >= 1024 ** 2 ? (b / 1024 ** 2).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+  const fecha = (f) => f ? new Date(f).toLocaleString("es-CR", { dateStyle: "medium", timeStyle: "short" }) : "—";
+  const mostrar = (id) => ["#panel-crear", "#panel-entrar", "#panel"].forEach((p) => ($(p).hidden = p !== id));
+
+  function pintar() {
+    const filtro = $("#buscar").value.trim().toLowerCase();
+    const cont = $("#lista"); cont.innerHTML = "";
+    const visibles = tarjetas.filter((t) => !filtro || (t.nombre + " " + t.enlace + " " + t.de).toLowerCase().includes(filtro));
+    if (!visibles.length) { cont.innerHTML = '<p class="ayuda">No hay tarjetas.</p>'; return; }
+    for (const t of visibles) {
+      const url = `${location.origin}/${t.enlace}`;
+      const div = document.createElement("div"); div.className = "tarjeta-adm";
+      const h = document.createElement("h3"); h.textContent = t.nombre || "(sin nombre)";
+      if (t.borrador) { const c = document.createElement("span"); c.className = "chip"; c.textContent = "sin terminar"; h.appendChild(c); }
+      const meta = document.createElement("div"); meta.className = "meta";
+      meta.innerText = `${url}\n${t.de ? "De: " + t.de + " · " : ""}${fecha(t.creada)} · ${t.fotos} fotos · ${tam(t.bytes)}`;
+      const acc = document.createElement("div"); acc.className = "acciones-adm";
+      const enlace = (txt, href) => { const a = document.createElement("a"); a.className = "suave"; a.textContent = txt; a.href = href; a.target = "_blank"; a.rel = "noopener"; acc.appendChild(a); };
+      const boton = (txt, fn, cls = "suave") => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = txt; b.onclick = fn; acc.appendChild(b); return b; };
+      if (!t.borrador) enlace("Ver", `/${t.enlace}?vistaprevia`);
+      enlace("Editar", `/${t.enlace}?editar=admin`);
+      const copiar = boton("Copiar enlace", async () => {
+        try { await navigator.clipboard.writeText(url); copiar.textContent = "¡Copiado!"; setTimeout(() => (copiar.textContent = "Copiar enlace"), 1500); }
+        catch { prompt("Copia el enlace:", url); }
+      });
+      boton("Eliminar", async () => {
+        if (!confirm(`¿Eliminar la tarjeta de "${t.nombre || t.enlace}"?\n\nSe borrarán sus textos y sus ${t.archivos} archivos del almacenamiento. No se puede deshacer.`)) return;
+        try { const r = await api({ accion: "eliminar", enlace: t.enlace }); avisar(`Tarjeta eliminada (${r.borrados} archivos borrados).`); await cargar(); }
+        catch (e) { avisar(e.message, true); }
+      }, "peligro");
+      div.append(h, meta, acc); cont.appendChild(div);
+    }
+  }
+
+  async function cargar() {
+    const d = await api({ accion: "listar" });
+    tarjetas = d.tarjetas;
+    const pct = Math.min(100, (d.uso.bytes / d.uso.limite) * 100);
+    $("#barra div").style.width = Math.max(pct, 0.5) + "%";
+    $("#barra").classList.toggle("alto", pct > 80);
+    $("#uso-texto").textContent = `${tam(d.uso.bytes)} de ${tam(d.uso.limite)} (${pct.toFixed(1)} %)`;
+    $("#n-tarjetas").textContent = tarjetas.filter((t) => !t.borrador).length;
+    $("#n-archivos").textContent = d.uso.archivos;
+    $("#n-borradores").textContent = tarjetas.filter((t) => t.borrador).length;
+    pintar();
+  }
+
+  async function entrar() {
+    try { await cargar(); mostrar("#panel"); avisar(""); }
+    catch (e) {
+      if (e.estado === 403) { localStorage.removeItem("clave-admin"); clave = ""; mostrar("#panel-entrar"); avisar("Clave incorrecta.", true); }
+      else avisar(e.message, true);
+    }
+  }
+
+  $("#form-crear").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const a = $("#nueva").value, b = $("#nueva2").value;
+    if (a.length < 8) return avisar("La clave debe tener al menos 8 caracteres.", true);
+    if (a !== b) return avisar("Las claves no coinciden.", true);
+    try { await api({ accion: "configurar", nueva: a }); clave = a; localStorage.setItem("clave-admin", a); await entrar(); }
+    catch (err) { avisar(err.message, true); }
+  });
+  $("#form-entrar").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clave = $("#clave").value; localStorage.setItem("clave-admin", clave); await entrar();
+  });
+  $("#btn-actualizar").onclick = () => cargar().catch((e) => avisar(e.message, true));
+  $("#btn-limpiar").onclick = async () => {
+    if (!confirm("Se borrarán las tarjetas que quedaron sin terminar hace más de un día y las fotos que ya no usa ninguna tarjeta. ¿Continuar?")) return;
+    try { const r = await api({ accion: "limpiar" }); avisar(`Listo: ${r.borrados} archivos borrados${r.tarjetasBorradas ? `, ${r.tarjetasBorradas} tarjetas sin terminar` : ""}.`); await cargar(); }
+    catch (e) { avisar(e.message, true); }
+  };
+  $("#btn-salir").onclick = () => { localStorage.removeItem("clave-admin"); clave = ""; mostrar("#panel-entrar"); };
+  $("#buscar").addEventListener("input", pintar);
+
+  (async () => {
+    try {
+      const { configurada } = await api({ accion: "estado" });
+      if (!configurada) return mostrar("#panel-crear");
+      if (clave) return entrar();
+      mostrar("#panel-entrar");
+    } catch (e) { avisar(e.message, true); }
+  })();
+})();
+</script>
+</body>
+</html>

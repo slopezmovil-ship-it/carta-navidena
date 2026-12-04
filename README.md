@@ -29,18 +29,30 @@ Si no quieres que cualquier desconocido cree tarjetas en tu almacenamiento, en *
 1. Entra a `/crear`, llena los datos y sube las fotos (se achican en el teléfono antes de subirse).
 2. Al terminar recibes:
    - **El enlace de la tarjeta**, para compartir (botón de WhatsApp incluido).
-   - **El enlace para editar**, privado: con él cambias textos y fotos después. El navegador también lo recuerda en "Mis tarjetas".
+   - **El enlace para editar**, privado: es el mismo enlace con la llave al final (`/<enlace>?editar=<llave>`). Con él cambias textos y fotos; las fotos que quites se borran también de Blob. El navegador también lo recuerda en "Mis tarjetas".
+2. Antes de crear, la persona debe aceptar que cualquiera con el enlace puede ver la tarjeta.
 3. Agrega `?vistaprevia` al enlace para verla aunque tenga candado por fecha.
+
+## Administración (`/adm`)
+
+No tiene botón en ninguna página: se entra escribiendo `/adm` en la dirección.
+
+- **La primera vez** pide crear la clave de administrador (mínimo 8 caracteres). Se guarda solo su huella en `config/admin.json` dentro de Blob, y el navegador la recuerda.
+- **Olvidaste la clave:** en Vercel → Storage → Browse data, borra `config/admin.json` y vuelve a entrar a `/adm` para crear otra. También puedes fijarla con la variable `CLAVE_ADMIN` en Vercel, que tiene prioridad.
+- Muestra el **espacio usado** en Blob contra el límite (1 GB por defecto; se cambia con la variable `LIMITE_BLOB_GB`), la lista de tarjetas con **Ver / Editar / Copiar enlace / Eliminar**, y **Limpiar sobrantes** (tarjetas sin terminar de más de un día y fotos que ya no usa ninguna tarjeta).
+- **Eliminar** borra la carpeta completa de la tarjeta en Blob (textos y fotos).
+- **Editar** como administrador abre `/<enlace>?editar=admin`, que funciona solo en el navegador donde entraste a `/adm`.
 
 ## Estructura
 
 ```
 index.html        ← portada con "Crear una tarjeta" y "Ver ejemplo"
+adm.html          ← administración (en /adm, sin enlace visible)
 crear.html        ← portal de autoservicio (js/portal.js, css/portal.css)
 tarjeta.html      ← la tarjeta (404.html es una copia, de respaldo)
 js/escena.js      ← la sala pintada en canvas (fuego, luces, paralaje)
 js/musica.js      ← caja musical y sonido de la chimenea
-api/              ← funciones de Vercel: estado, tarjeta (crear/leer/editar), foto (subir)
+api/              ← funciones de Vercel: estado, tarjeta (crear/leer/editar), foto (subir), adm (administración)
 lib/              ← almacenamiento (Vercel Blob) y utilidades
 data/demo.json    ← tarjeta de ejemplo fija, en /demo
 ```

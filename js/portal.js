@@ -40,7 +40,8 @@
     });
   }
   const enlaceTarjeta = (e) => `${location.origin}/${e}`;
-  const enlaceEditar = (e, c) => `${location.origin}/crear?editar=${encodeURIComponent(e)}&clave=${encodeURIComponent(c)}`;
+  // El enlace de editar es el mismo de la tarjeta, con la llave al final
+  const enlaceEditar = (e, c) => `${location.origin}/${e}?editar=${encodeURIComponent(c)}`;
 
   /* ---------- fotos ---------- */
   function pintarFotos() {
@@ -117,6 +118,7 @@
     if (!valor("nombre")) { avisar("Escribe el nombre de quien recibe la tarjeta.", true); $("#nombre").focus(); return; }
     if (!$("#mensaje").value.trim()) { avisar("Escribe tu mensaje.", true); $("#mensaje").focus(); return; }
     if (requiereCodigo && !edicion && !valor("codigo")) { avisar("Escribe la clave del portal.", true); $("#codigo").focus(); return; }
+    if (!edicion && !$("#acepto").checked) { avisar("Para crear la tarjeta, marca la casilla de abajo: cualquier persona con el enlace puede verla.", true); return; }
 
     const btn = $("#btn-crear"), prog = $("#progreso");
     btn.disabled = true; prog.hidden = false;
@@ -126,7 +128,7 @@
         prog.textContent = "Preparando tu tarjeta…";
         ({ enlace, clave } = await api("/api/tarjeta", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ accion: "iniciar", nombre: valor("nombre"), codigo: valor("codigo") }),
+          body: JSON.stringify({ accion: "iniciar", nombre: valor("nombre"), codigo: valor("codigo"), acepta: true }),
         }));
         edicion = { enlace, clave };
         recordar({ enlace, clave, nombre: valor("nombre") });
@@ -149,8 +151,9 @@
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ accion: "guardar", enlace, clave, datos: datosFormulario(urls) }),
       });
-      recordar({ enlace, clave, nombre: valor("nombre") });
-      mostrarResultado(enlace, clave);
+      const comoAdmin = clave === localStorage.getItem("clave-admin");
+      if (!comoAdmin) recordar({ enlace, clave, nombre: valor("nombre") });
+      mostrarResultado(enlace, comoAdmin ? "admin" : clave);
     } catch (err) {
       avisar(err.message || "Algo salió mal. Intenta de nuevo.", true);
     } finally {
@@ -189,7 +192,8 @@
     pintarFotos();
     $("#btn-crear").textContent = "💾 Guardar cambios";
     $(".cabecera h1").textContent = d.nombre ? `Editando la tarjeta de ${d.nombre}` : "Editar tarjeta";
-    recordar({ enlace, clave, nombre: d.nombre || enlace });
+    $("#bloque-acepto").hidden = true;
+    if (clave !== localStorage.getItem("clave-admin")) recordar({ enlace, clave, nombre: d.nombre || enlace });
   }
 
   /* ---------- inicio ---------- */
@@ -209,7 +213,10 @@
       return;
     }
     if (params.get("editar") && params.get("clave")) {
-      try { await cargarEdicion(params.get("editar"), params.get("clave")); }
+      // "admin" = el administrador edita con su clave guardada en este navegador
+      let clave = params.get("clave");
+      if (clave === "admin") clave = localStorage.getItem("clave-admin") || "";
+      try { await cargarEdicion(params.get("editar"), clave); $("#bloque-acepto").hidden = true; }
       catch (err) { avisar(`No se pudo abrir la tarjeta para editar: ${err.message}`, true); edicion = null; }
     }
     $("#bloque-codigo").hidden = !(requiereCodigo && !edicion);

@@ -24,6 +24,11 @@ function rutaArchivo(src) {
 }
 
 async function cargar() {
+  // Enlace de editar: /<enlace>?editar=<llave> abre el portal con la tarjeta cargada
+  if (params.get("editar")) {
+    location.replace(`/crear?editar=${encodeURIComponent(obtenerEnlace())}&clave=${encodeURIComponent(params.get("editar"))}`);
+    return;
+  }
   Escena.iniciar();
   const enlace = obtenerEnlace();
   try {
@@ -228,6 +233,7 @@ async function mostrarMensaje() {
   } else {
     btn.textContent = "🔁 Verlo otra vez";
     btn.onclick = repetir;
+    $("#credito-final").classList.add("visible");
   }
   btn.classList.remove("oculto");
 }
@@ -245,6 +251,7 @@ function mostrarVale() {
   $("#vale-numero").textContent = "N.º " + String(v.numero || 1).padStart(4, "0");
   $("#vale-fecha").textContent = v.vence ? `Válido hasta: ${v.vence}` : `Navidad ${new Date().getFullYear()}`;
   activar("#etapa-vale");
+  $("#credito-final").classList.add("visible");
   confeti(60);
   $("#btn-repetir").onclick = repetir;
 }
