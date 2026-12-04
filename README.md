@@ -1,6 +1,6 @@
 # 🎄 Tarjetas de Navidad interactivas
 
-Portal de autoservicio: cualquiera con el enlace entra a **/crear**, sube sus fotos, escribe su mensaje y el vale, y recibe un **enlace propio** para compartir (por ejemplo `https://carta-navidena.vercel.app/sofia-k7m2x`).
+Portal de autoservicio: cualquiera con el enlace entra a **/crear**, sube sus fotos, escribe su mensaje y el vale, y recibe un **enlace propio** para compartir (por ejemplo `https://carta-navidena.vercel.app/sofia-k7m2x9qa`).
 
 La tarjeta es una sala de noche pintada en canvas: chimenea con fuego que ilumina el cuarto, árbol con luces, cuadro con una foto sobre la chimenea y una mesa con tamal y café. Se mueve con paralaje y tiene música navideña (caja musical con *Noche de paz* y *Jingle Bells*, generada en el navegador) con el crepitar de la chimenea. Al tocar el regalo: **regalo que se desenvuelve → fotos instantáneas que se revelan → carta personal → vale "Válido por:"**.
 

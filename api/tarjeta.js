@@ -72,7 +72,7 @@ export default async function handler(req, res) {
       if (!codigoPortalOk(cuerpo.codigo)) return responder(res, 403, { error: "Clave del portal incorrecta" });
       const base = baseEnlace(cuerpo.nombre);
       for (let intento = 0; intento < 5; intento++) {
-        const enlace = `${base}-${aleatorio(5)}`;
+        const enlace = `${base}-${aleatorio(8)}`;
         if (await leer(enlace)) continue;
         const clave = aleatorio(24);
         const ahora = new Date().toISOString();
