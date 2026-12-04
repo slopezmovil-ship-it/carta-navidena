@@ -25,11 +25,14 @@ function publico(t) {
   return resto;
 }
 
-function limpiar(d, enlace) {
+const MAX_FOTOS = 3;
+
+// maxFotos: 3 para tarjetas nuevas; las que ya tenían más conservan su cantidad (sin poder pasarla)
+function limpiar(d, enlace, maxFotos = MAX_FOTOS) {
   d = d && typeof d === "object" ? d : {};
   const fotos = (Array.isArray(d.fotos) ? d.fotos : [])
     .filter((f) => f && fotoPermitida(f.src, enlace))
-    .slice(0, 10)
+    .slice(0, maxFotos)
     .map((f) => ({ src: f.src, pie: texto(f.pie, 90) }));
   const out = {
     nombre: texto(d.nombre, 40),
@@ -94,7 +97,7 @@ export default async function handler(req, res) {
       if (!enlaceValido(enlace)) return responder(res, 400, { error: "Enlace inválido" });
       const actual = await leer(enlace);
       if (!actual || !(await permiso(clave, actual))) return responder(res, 403, { error: "Sin permiso para editar esta tarjeta" });
-      const datos = limpiar(cuerpo.datos, enlace);
+      const datos = limpiar(cuerpo.datos, enlace, Math.max(MAX_FOTOS, (actual.fotos || []).length));
       if (!datos.nombre) return responder(res, 400, { error: "Falta el nombre" });
       // Un borrador no se puede ver con el enlace; una tarjeta ya publicada no vuelve a ser borrador
       const borrador = cuerpo.borrador === true && Boolean(actual.borrador);

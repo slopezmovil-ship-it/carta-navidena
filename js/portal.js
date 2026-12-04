@@ -2,7 +2,8 @@
 (() => {
   "use strict";
   const $ = (s) => document.querySelector(s);
-  const MAX_FOTOS = 10;
+  const MAX_FOTOS = 3;
+  let maxFotos = MAX_FOTOS; // una tarjeta vieja con más fotos las conserva, pero no puede agregar
   const params = new URLSearchParams(location.search);
   let fotos = []; // { archivo?: File, url?: string, vista: string, pie: string }
   let cuadro = 0;
@@ -66,12 +67,12 @@
       btn("Quitar", () => { fotos.splice(i, 1); if (cuadro > i) cuadro--; pintarFotos(); }, "quitar");
       der.append(pie, ctl); item.append(img, der); cont.appendChild(item);
     });
-    $(".boton-subir").style.display = fotos.length >= MAX_FOTOS ? "none" : "";
+    $(".boton-subir").style.display = fotos.length >= maxFotos ? "none" : "";
   }
   $("#selector").addEventListener("change", (e) => {
     const nuevos = [...e.target.files].filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
-    const lugar = MAX_FOTOS - fotos.length;
-    if (nuevos.length > lugar) avisar(`Solo caben ${MAX_FOTOS} fotos; se agregaron las primeras ${lugar}.`);
+    const lugar = Math.max(0, maxFotos - fotos.length);
+    if (nuevos.length > lugar) avisar(lugar ? `Solo caben ${maxFotos} fotos; se agregaron las primeras ${lugar}.` : `Ya tienes el máximo de ${maxFotos} fotos.`);
     nuevos.slice(0, lugar).forEach((archivo) => {
       const f = { archivo, vista: URL.createObjectURL(archivo), pie: "" };
       // Se prepara de una vez: en Android el archivo elegido puede dejar de poder leerse más tarde
@@ -239,6 +240,7 @@
     for (const id of ["nombre", "de", "titulo", "saludoCarta", "mensaje", "firma", "abrirDesde"]) $("#" + id).value = d[id] || "";
     $("#musica").checked = d.musica !== false;
     if (d.vale) { $("#validoPor").value = d.vale.validoPor || ""; $("#nota").value = d.vale.nota || ""; $("#vence").value = d.vale.vence || ""; }
+    maxFotos = Math.max(MAX_FOTOS, (d.fotos || []).length);
     fotos = (d.fotos || []).map((f) => ({ url: f.src, vista: f.src, pie: f.pie || "" }));
     cuadro = Math.max(0, fotos.findIndex((f) => f.url === d.fotoCuadro));
     pintarFotos();

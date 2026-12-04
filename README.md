@@ -59,7 +59,7 @@ data/demo.json    ← tarjeta de ejemplo fija, en /demo
 
 ## Seguridad y límites
 - Cada tarjeta tiene una clave de edición aleatoria; solo se guarda su huella (hash), nunca la clave.
-- Solo se aceptan imágenes reales (JPG, PNG o WebP) de hasta 4 MB, hasta 10 por tarjeta, y solo fotos subidas a la carpeta de esa tarjeta.
+- Solo se aceptan imágenes reales (JPG, PNG o WebP) de hasta 4 MB, hasta 3 por tarjeta nueva (las tarjetas que ya tenían más las conservan), y solo fotos subidas a la carpeta de esa tarjeta.
 - Los enlaces llevan un código al azar para que no se puedan adivinar, y el sitio pide a los buscadores no indexarse.
 - Cualquiera que tenga el enlace de una tarjeta puede verla: compártelo solo con quien corresponde.
 - Vercel Blob tiene un plan gratuito con límites de espacio y transferencia; revisa el uso en la pestaña Storage.
