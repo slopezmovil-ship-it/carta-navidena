@@ -4,7 +4,7 @@
 //   configurar  → crea la clave la primera vez { nueva }
 //   listar      → tarjetas, tamaños y uso total del almacenamiento
 //   eliminar    → borra la carpeta completa de una tarjeta { enlace }
-//   limpiar     → borra tarjetas sin terminar (más de 1 día) y fotos que ya no usa ninguna tarjeta
+//   limpiar     → borra borradores sin tocar por más de 30 días, carpetas rotas y fotos que ya no usa ninguna tarjeta
 import { configurado, listar, borrar, leerTexto } from "../lib/almacen.js";
 import { adminConfigurado, esAdmin, configurarAdmin } from "../lib/admin.js";
 import { responder, leerCuerpo, enlaceValido } from "../lib/util.js";
@@ -74,14 +74,21 @@ export default async function handler(req, res) {
 
     if (c.accion === "limpiar") {
       const carpetas = await inventario();
-      const unDia = Date.now() - 24 * 3600 * 1000;
+      const unDia = Date.now() - 24 * 3600 * 1000, treintaDias = Date.now() - 30 * 24 * 3600 * 1000;
       let borrados = 0, tarjetasBorradas = 0;
+      const borrarCarpeta = async (carpeta) => { await borrar(carpeta.archivos.map((a) => a.url)); borrados += carpeta.archivos.length; tarjetasBorradas++; };
       for (const carpeta of carpetas.values()) {
         const t = await leerTarjeta(carpeta.enlace);
-        const creada = t && t.creada ? Date.parse(t.creada) : 0;
-        if (!t || t.borrador) {
-          if (creada < unDia) { await borrar(carpeta.archivos.map((a) => a.url)); borrados += carpeta.archivos.length; tarjetasBorradas++; }
+        if (!t) {
+          // carpeta sin tarjeta.json: solo si nadie la toca desde hace un día
+          const ultimo = Math.max(0, ...carpeta.archivos.map((a) => new Date(a.uploadedAt).getTime()));
+          if (ultimo < unDia) await borrarCarpeta(carpeta);
           continue;
+        }
+        if (t.borrador) {
+          const tocada = Date.parse(t.actualizada || t.creada || 0) || 0;
+          if (tocada < treintaDias) { await borrarCarpeta(carpeta); continue; }
+          if (!Array.isArray(t.fotos)) continue; // borrador recién empezado: no se tocan sus fotos
         }
         const enUso = new Set((t.fotos || []).map((f) => f.src));
         // fotos que ya nadie usa (con un margen de una hora por si alguien está editando)

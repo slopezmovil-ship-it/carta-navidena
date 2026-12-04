@@ -32,10 +32,14 @@
     lista.forEach((t) => {
       const li = document.createElement("li");
       const nombre = document.createElement("strong"); nombre.textContent = t.nombre;
+      if (t.borrador) { const c = document.createElement("span"); c.className = "chip-borrador"; c.textContent = "borrador"; nombre.appendChild(c); }
       const enlaces = document.createElement("span");
-      const ver = document.createElement("a"); ver.href = `/${t.enlace}?vistaprevia`; ver.target = "_blank"; ver.textContent = "Ver";
-      const editar = document.createElement("a"); editar.href = enlaceEditar(t.enlace, t.clave); editar.textContent = "Editar";
-      enlaces.append(ver, " · ", editar);
+      const editar = document.createElement("a"); editar.href = enlaceEditar(t.enlace, t.clave);
+      if (t.borrador) { editar.textContent = "Seguir editando"; enlaces.append(editar); }
+      else {
+        const ver = document.createElement("a"); ver.href = `/${t.enlace}?vistaprevia`; ver.target = "_blank"; ver.textContent = "Ver";
+        editar.textContent = "Editar"; enlaces.append(ver, " · ", editar);
+      }
       li.append(nombre, enlaces); ul.appendChild(li);
     });
   }
@@ -139,23 +143,30 @@
     return d;
   }
 
-  async function enviar(e) {
-    e.preventDefault();
+  // Botones según el estado: nueva, borrador o ya publicada
+  function pintarBotones() {
+    const esBorrador = !edicion || edicion.borrador;
+    $("#btn-borrador").hidden = $("#nota-borrador").hidden = !esBorrador;
+    $("#btn-crear").textContent = !edicion ? "🎁 Crear mi tarjeta" : edicion.borrador ? "🎁 Publicar tarjeta" : "💾 Guardar cambios";
+  }
+
+  async function enviar(e, comoBorrador = false) {
+    if (e) e.preventDefault();
     avisar("");
     if (!valor("nombre")) { avisar("Escribe el nombre de quien recibe la tarjeta.", true); $("#nombre").focus(); return; }
-    if (!fotos.length && !$("#mensaje").value.trim() && !valor("validoPor")) {
+    if (!comoBorrador && !fotos.length && !$("#mensaje").value.trim() && !valor("validoPor")) {
       avisar("Agrega al menos una de estas partes: fotos, un mensaje o el vale.", true); return;
     }
     if (requiereCodigo && !edicion && !valor("codigo")) { avisar("Escribe la clave del portal.", true); $("#codigo").focus(); return; }
     if (!edicion && !$("#acepto").checked) { avisar("Para crear la tarjeta, marca la casilla de abajo: cualquier persona con el enlace puede verla.", true); return; }
 
     const btn = $("#btn-crear"), prog = $("#progreso");
-    btn.disabled = true; prog.hidden = false;
+    btn.disabled = $("#btn-borrador").disabled = true; prog.hidden = false;
     // Espera a que terminen de prepararse las fotos; las que fallen se quitan solas con su aviso
     const antes = fotos.length;
     prog.textContent = "Preparando fotos…";
     await Promise.all(fotos.map((f) => f.lista));
-    if (fotos.length < antes) { btn.disabled = false; prog.hidden = true; return; }
+    if (fotos.length < antes) { btn.disabled = $("#btn-borrador").disabled = false; prog.hidden = true; return; }
     try {
       let { enlace, clave } = edicion || {};
       if (!edicion) {
@@ -164,8 +175,8 @@
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ accion: "iniciar", nombre: valor("nombre"), codigo: valor("codigo"), acepta: true }),
         }));
-        edicion = { enlace, clave };
-        recordar({ enlace, clave, nombre: valor("nombre") });
+        edicion = { enlace, clave, borrador: true };
+        recordar({ enlace, clave, nombre: valor("nombre"), borrador: true });
       }
       const urls = [];
       for (let i = 0; i < fotos.length; i++) {
@@ -178,17 +189,26 @@
         urls.push(f.url);
       }
       prog.textContent = "Guardando…";
-      await api("/api/tarjeta", {
+      const r = await api("/api/tarjeta", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accion: "guardar", enlace, clave, datos: datosFormulario(urls) }),
+        body: JSON.stringify({ accion: "guardar", enlace, clave, datos: datosFormulario(urls), borrador: comoBorrador }),
       });
       const comoAdmin = clave === localStorage.getItem("clave-admin");
-      if (!comoAdmin) recordar({ enlace, clave, nombre: valor("nombre") });
+      edicion.borrador = Boolean(r.borrador);
+      if (!comoAdmin) recordar({ enlace, clave, nombre: valor("nombre"), borrador: edicion.borrador });
+      if (edicion.borrador) {
+        // Se queda en el formulario, ya en modo edición, para seguir cuando quiera
+        history.replaceState(null, "", `/crear?editar=${encodeURIComponent(enlace)}&clave=${encodeURIComponent(comoAdmin ? "admin" : clave)}`);
+        $("#bloque-acepto").hidden = true; $("#bloque-codigo").hidden = true;
+        pintarBotones();
+        avisar("💾 Borrador guardado. Nadie lo puede ver todavía. Puedes seguir después desde «Mis tarjetas» en este teléfono, o con tu enlace para editar: " + enlaceEditar(enlace, comoAdmin ? "admin" : clave));
+        return;
+      }
       mostrarResultado(enlace, comoAdmin ? "admin" : clave);
     } catch (err) {
       avisar(err.message || "Algo salió mal. Intenta de nuevo.", true);
     } finally {
-      btn.disabled = false; prog.hidden = true;
+      btn.disabled = $("#btn-borrador").disabled = false; prog.hidden = true;
     }
   }
 
@@ -209,28 +229,30 @@
   }
 
   $("#btn-otra").onclick = () => { location.href = "/crear"; };
-  $("#formulario").addEventListener("submit", enviar);
+  $("#formulario").addEventListener("submit", (e) => enviar(e));
+  $("#btn-borrador").addEventListener("click", () => enviar(null, true));
 
   /* ---------- editar una tarjeta existente ---------- */
   async function cargarEdicion(enlace, clave) {
     const d = await api(`/api/tarjeta?e=${encodeURIComponent(enlace)}&clave=${encodeURIComponent(clave)}`);
-    edicion = { enlace, clave };
+    edicion = { enlace, clave, borrador: Boolean(d.borrador) };
     for (const id of ["nombre", "de", "titulo", "saludoCarta", "mensaje", "firma", "abrirDesde"]) $("#" + id).value = d[id] || "";
     $("#musica").checked = d.musica !== false;
     if (d.vale) { $("#validoPor").value = d.vale.validoPor || ""; $("#nota").value = d.vale.nota || ""; $("#vence").value = d.vale.vence || ""; }
     fotos = (d.fotos || []).map((f) => ({ url: f.src, vista: f.src, pie: f.pie || "" }));
     cuadro = Math.max(0, fotos.findIndex((f) => f.url === d.fotoCuadro));
     pintarFotos();
-    $("#btn-crear").textContent = "💾 Guardar cambios";
-    $(".cabecera h1").textContent = d.nombre ? `Editando la tarjeta de ${d.nombre}` : "Editar tarjeta";
+    pintarBotones();
+    $(".cabecera h1").textContent = d.nombre ? `${d.borrador ? "Borrador" : "Editando"}: tarjeta de ${d.nombre}` : "Editar tarjeta";
     $("#bloque-acepto").hidden = true;
-    if (clave !== localStorage.getItem("clave-admin")) recordar({ enlace, clave, nombre: d.nombre || enlace });
+    if (clave !== localStorage.getItem("clave-admin")) recordar({ enlace, clave, nombre: d.nombre || enlace, borrador: Boolean(d.borrador) });
   }
 
   /* ---------- inicio ---------- */
   (async () => {
     pintarMisTarjetas();
     pintarFotos();
+    pintarBotones();
     try {
       const estado = await api("/api/estado");
       if (!estado.listo) {

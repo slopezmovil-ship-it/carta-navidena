@@ -66,7 +66,7 @@
       <div class="cifras">
         <div><strong id="n-tarjetas">0</strong><span>tarjetas</span></div>
         <div><strong id="n-archivos">0</strong><span>archivos</span></div>
-        <div><strong id="n-borradores">0</strong><span>sin terminar</span></div>
+        <div><strong id="n-borradores">0</strong><span>borradores</span></div>
       </div>
       <p class="ayuda" style="margin-top:12px">El tráfico y las operaciones del mes se ven en Vercel → tu proyecto → <strong>Usage</strong>.</p>
       <div class="acciones" style="margin:12px 0 0">
@@ -114,7 +114,7 @@
       const url = `${location.origin}/${t.enlace}`;
       const div = document.createElement("div"); div.className = "tarjeta-adm";
       const h = document.createElement("h3"); h.textContent = t.nombre || "(sin nombre)";
-      if (t.borrador) { const c = document.createElement("span"); c.className = "chip"; c.textContent = "sin terminar"; h.appendChild(c); }
+      if (t.borrador) { const c = document.createElement("span"); c.className = "chip"; c.textContent = "borrador"; h.appendChild(c); }
       const meta = document.createElement("div"); meta.className = "meta";
       meta.innerText = `${url}\n${t.de ? "De: " + t.de + " · " : ""}${fecha(t.creada)} · ${t.fotos} fotos · ${tam(t.bytes)}`;
       const acc = document.createElement("div"); acc.className = "acciones-adm";
@@ -170,8 +170,8 @@
   });
   $("#btn-actualizar").onclick = () => cargar().catch((e) => avisar(e.message, true));
   $("#btn-limpiar").onclick = async () => {
-    if (!confirm("Se borrarán las tarjetas que quedaron sin terminar hace más de un día y las fotos que ya no usa ninguna tarjeta. ¿Continuar?")) return;
-    try { const r = await api({ accion: "limpiar" }); avisar(`Listo: ${r.borrados} archivos borrados${r.tarjetasBorradas ? `, ${r.tarjetasBorradas} tarjetas sin terminar` : ""}.`); await cargar(); }
+    if (!confirm("Se borrarán los borradores que nadie ha tocado en más de 30 días y las fotos que ya no usa ninguna tarjeta. ¿Continuar?")) return;
+    try { const r = await api({ accion: "limpiar" }); avisar(`Listo: ${r.borrados} archivos borrados${r.tarjetasBorradas ? `, ${r.tarjetasBorradas} borradores viejos` : ""}.`); await cargar(); }
     catch (e) { avisar(e.message, true); }
   };
   $("#btn-salir").onclick = () => { localStorage.removeItem("clave-admin"); clave = ""; mostrar("#panel-entrar"); };

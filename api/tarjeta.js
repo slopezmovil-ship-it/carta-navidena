@@ -96,13 +96,16 @@ export default async function handler(req, res) {
       if (!actual || !(await permiso(clave, actual))) return responder(res, 403, { error: "Sin permiso para editar esta tarjeta" });
       const datos = limpiar(cuerpo.datos, enlace);
       if (!datos.nombre) return responder(res, 400, { error: "Falta el nombre" });
+      // Un borrador no se puede ver con el enlace; una tarjeta ya publicada no vuelve a ser borrador
+      const borrador = cuerpo.borrador === true && Boolean(actual.borrador);
       const guardado = { ...datos, claveHash: actual.claveHash, creada: actual.creada, actualizada: new Date().toISOString() };
+      if (borrador) guardado.borrador = true;
       await guardar(ruta(enlace), JSON.stringify(guardado), "application/json", 60);
       // Las fotos que se quitaron al editar se borran también del almacenamiento
       const nuevas = new Set(datos.fotos.map((f) => f.src));
       const quitadas = (actual.fotos || []).map((f) => f.src).filter((src) => !nuevas.has(src) && fotoPermitida(src, enlace));
       if (quitadas.length) await borrar(quitadas).catch((e) => console.error("No se pudieron borrar fotos", e));
-      return responder(res, 200, { ok: true, enlace });
+      return responder(res, 200, { ok: true, enlace, borrador });
     }
 
     responder(res, 400, { error: "Acción desconocida" });
