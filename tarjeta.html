@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#2a0e0e">
+  <title>Feliz Navidad 🎄</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Mountains+of+Christmas:wght@700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/estilos.css">
+</head>
+<body>
+
+<!-- ============ ESCENA: sala con chimenea, árbol y mesa con tamal y café (canvas) ============ -->
+<div id="escena" aria-hidden="true">
+  <canvas id="c-escena"></canvas>
+  <canvas id="c-frente"></canvas>
+  <div id="vineta"></div>
+  <div id="grano"></div>
+</div>
+<button id="btn-regalo" class="solo-lector">Abrir el regalo</button>
+
+<!-- ============ SALUDO ============ -->
+<header id="saludo">
+  <h1 id="titulo">¡Feliz Navidad!</h1>
+  <p id="pista">Toca el regalo bajo el árbol</p>
+</header>
+
+<!-- ============ ETAPA 1: el regalo se desenvuelve ============ -->
+<section id="etapa-regalo" class="etapa">
+  <div class="rayos"></div>
+  <div class="caja-regalo">
+    <div class="caja"></div>
+    <div class="tapa"><div class="lazo"></div></div>
+  </div>
+</section>
+
+<!-- ============ ETAPA 2: fotos instantáneas ============ -->
+<section id="etapa-fotos" class="etapa">
+  <div class="camara">
+    <div class="camara-flash"></div>
+    <div class="camara-visor"></div>
+    <div class="camara-lente"><div></div></div>
+    <div class="camara-franja"></div>
+    <div class="camara-ranura"></div>
+  </div>
+  <div class="salida"></div>
+  <p class="contador"></p>
+  <button id="btn-foto" class="boton">📸 Tomar la primera foto</button>
+</section>
+<div id="flash"></div>
+
+<!-- ============ ETAPA 3: mensaje personal ============ -->
+<section id="etapa-mensaje" class="etapa">
+  <article class="carta">
+    <p class="carta-saludo"></p>
+    <div class="carta-texto"></div>
+    <p class="carta-firma"></p>
+  </article>
+  <button id="btn-vale" class="boton oculto">🎟️ Abrir mi regalo</button>
+</section>
+
+<!-- ============ ETAPA 4: el vale ============ -->
+<section id="etapa-vale" class="etapa">
+  <div class="vale">
+    <div class="vale-talon"><span>VALE</span><small id="vale-numero">N.º 0001</small></div>
+    <div class="vale-cuerpo">
+      <p class="vale-tipo">Vale de Navidad</p>
+      <p class="vale-para">Para: <strong id="vale-para"></strong></p>
+      <p class="vale-etiqueta">Válido por:</p>
+      <p id="vale-valor" class="vale-valor"></p>
+      <p id="vale-nota" class="vale-nota"></p>
+      <div class="vale-pie">
+        <span>De: <strong id="vale-de"></strong></span>
+        <span id="vale-fecha"></span>
+      </div>
+    </div>
+  </div>
+  <button id="btn-repetir" class="boton secundario">🔁 Verlo otra vez</button>
+</section>
+
+<!-- ============ Aviso / error ============ -->
+<section id="aviso" class="etapa">
+  <div class="carta"><p class="carta-saludo" id="aviso-texto"></p></div>
+</section>
+
+<button id="btn-musica" class="oculto" aria-label="Música">🔊</button>
+
+<script src="/js/escena.js"></script>
+<script src="/js/musica.js"></script>
+<script src="/js/tarjeta.js"></script>
+</body>
+</html>

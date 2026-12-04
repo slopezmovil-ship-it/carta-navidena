@@ -1,0 +1,19 @@
+{
+  "nombre": "Sofía",
+  "de": "Papá y Mamá",
+  "titulo": "¡Feliz Navidad, Sofía!",
+  "fotos": [
+    { "src": "fotos/demo/1.jpg", "pie": "El día que llegaste, todo cambió" },
+    { "src": "fotos/demo/2.jpg", "pie": "Ese viaje a la playa que nunca olvidaremos" },
+    { "src": "fotos/demo/3.jpg", "pie": "Siempre llegando a la cima" },
+    { "src": "fotos/demo/4.jpg", "pie": "Nuestra primera Navidad juntos" }
+  ],
+  "saludoCarta": "Querida Sofía:",
+  "mensaje": "Este año creciste tanto que a veces nos cuesta creerlo. Te vimos esforzarte, equivocarte, volver a intentarlo y salir adelante.\n\nGracias por tus abrazos, por tus risas que llenan la casa y por enseñarnos todos los días algo nuevo.\n\nQue esta Navidad sepas lo orgullosos que estamos de ti, hoy y siempre.",
+  "firma": "Con todo nuestro amor,\nPapá y Mamá",
+  "vale": {
+    "validoPor": "$50.00",
+    "nota": "Para que te compres lo que tú quieras",
+    "numero": 1
+  }
+}
