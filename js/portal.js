@@ -116,7 +116,9 @@
     e.preventDefault();
     avisar("");
     if (!valor("nombre")) { avisar("Escribe el nombre de quien recibe la tarjeta.", true); $("#nombre").focus(); return; }
-    if (!$("#mensaje").value.trim()) { avisar("Escribe tu mensaje.", true); $("#mensaje").focus(); return; }
+    if (!fotos.length && !$("#mensaje").value.trim() && !valor("validoPor")) {
+      avisar("Agrega al menos una de estas partes: fotos, un mensaje o el vale.", true); return;
+    }
     if (requiereCodigo && !edicion && !valor("codigo")) { avisar("Escribe la clave del portal.", true); $("#codigo").focus(); return; }
     if (!edicion && !$("#acepto").checked) { avisar("Para crear la tarjeta, marca la casilla de abajo: cualquier persona con el enlace puede verla.", true); return; }
 

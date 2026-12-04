@@ -91,6 +91,37 @@ function prepararRegalo() {
   actualizar();
 }
 
+/* ---------------- Orden de las partes: solo se muestran las que tienen contenido ---------------- */
+const hayFotos = () => datos.fotos.length > 0;
+const hayMensaje = () => Boolean(String(datos.mensaje || "").trim());
+const hayVale = () => Boolean(datos.vale && String(datos.vale.validoPor || "").trim());
+
+// Prepara un botón para la parte que sigue (o para terminar si ya no hay más)
+function botonSiguiente(btn, despuesDe) {
+  if (despuesDe === "fotos" && hayMensaje()) { btn.textContent = "💌 Leer mi mensaje"; btn.onclick = mostrarMensaje; return; }
+  if ((despuesDe === "fotos" || despuesDe === "mensaje") && hayVale()) { btn.textContent = "🎟️ Abrir mi regalo"; btn.onclick = mostrarVale; return; }
+  btn.textContent = "🔁 Verlo otra vez"; btn.onclick = repetir;
+  $("#credito-final").classList.add("visible");
+}
+
+function continuarDesdeRegalo() {
+  if (hayFotos()) iniciarFotos();
+  else if (hayMensaje()) mostrarMensaje();
+  else if (hayVale()) mostrarVale();
+  else mostrarFinal();
+}
+
+function escapar(t) {
+  return String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Si la tarjeta no tiene fotos, ni carta, ni vale: un saludo final sencillo
+function mostrarFinal() {
+  mostrarAviso(`¡Feliz Navidad, ${escapar(datos.nombre || "")}! 🎄${datos.de ? `<br><small>Con cariño, ${escapar(datos.de)}</small>` : ""}`);
+  $("#credito-final").classList.add("visible");
+  confeti(80);
+}
+
 function activar(id) {
   document.querySelectorAll(".etapa.activa").forEach((e) => e.classList.remove("activa"));
   if (id) $(id).classList.add("activa");
@@ -115,8 +146,7 @@ async function abrirRegalo() {
   confeti(90);
   await esperar(2000);
 
-  if (datos.fotos.length) iniciarFotos();
-  else mostrarMensaje();
+  continuarDesdeRegalo();
 }
 
 /* ---------------- Confeti ---------------- */
@@ -148,7 +178,6 @@ function iniciarFotos() {
   $(".contador").textContent = `${datos.fotos.length} ${datos.fotos.length === 1 ? "foto" : "fotos"} para ti`;
   btn.onclick = () => {
     if (fotoActual < datos.fotos.length) revelarFoto(fotoActual++);
-    else mostrarMensaje();
   };
 }
 
@@ -198,7 +227,8 @@ async function revelarFoto(i) {
   await escribir(fig.querySelector("figcaption"), foto.pie || "");
   await esperar(500);
 
-  btn.textContent = i < datos.fotos.length - 1 ? "📸 Siguiente foto" : "💌 Leer mi mensaje";
+  if (i < datos.fotos.length - 1) btn.textContent = "📸 Siguiente foto";
+  else botonSiguiente(btn, "fotos");
   btn.disabled = false;
 }
 
@@ -227,14 +257,7 @@ async function mostrarMensaje() {
   await esperar(900);
 
   const btn = $("#btn-vale");
-  if (datos.vale && datos.vale.validoPor) {
-    btn.textContent = "🎟️ Abrir mi regalo";
-    btn.onclick = mostrarVale;
-  } else {
-    btn.textContent = "🔁 Verlo otra vez";
-    btn.onclick = repetir;
-    $("#credito-final").classList.add("visible");
-  }
+  botonSiguiente(btn, "mensaje");
   btn.classList.remove("oculto");
 }
 

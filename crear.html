@@ -50,7 +50,7 @@
 
     <section class="bloque">
       <h2><span class="num">2</span> Fotos instantáneas</h2>
-      <p class="ayuda">Se revelan una por una con su pie de foto. Hasta 10. La marcada con ★ va en el cuadro sobre la chimenea.</p>
+      <p class="ayuda">Opcionales. Se revelan una por una con su pie de foto. Hasta 10. La marcada con ★ va en el cuadro sobre la chimenea.</p>
       <div id="fotos"></div>
       <label class="boton-subir">
         📷 Agregar fotos
@@ -60,11 +60,12 @@
 
     <section class="bloque">
       <h2><span class="num">3</span> Tu mensaje</h2>
+      <p class="ayuda">Opcional. Si lo dejas vacío, la tarjeta pasa de las fotos directo al vale.</p>
       <label>Saludo
         <input id="saludoCarta" maxlength="80" placeholder="Querida Sofía:">
       </label>
-      <label>Mensaje *
-        <textarea id="mensaje" maxlength="3000" rows="8" placeholder="Escribe aquí tu mensaje. Deja una línea en blanco para separar párrafos." required></textarea>
+      <label>Mensaje
+        <textarea id="mensaje" maxlength="3000" rows="8" placeholder="Escribe aquí tu mensaje. Deja una línea en blanco para separar párrafos."></textarea>
       </label>
       <label>Firma
         <textarea id="firma" maxlength="120" rows="2" placeholder="Con todo nuestro amor,&#10;Papá y Mamá"></textarea>
@@ -76,7 +77,7 @@
       <label>Válido por:
         <input id="validoPor" maxlength="60" placeholder="¢50,000  ·  o  ·  Un día de pizza y películas">
       </label>
-      <p class="ayuda">Si escribes un monto (¢50,000) se muestra grande. Déjalo vacío si no quieres vale.</p>
+      <p class="ayuda">Opcional. Si escribes un monto (¢50,000) se muestra grande. Déjalo vacío si no quieres vale.</p>
       <label>Nota pequeña <small>(opcional)</small>
         <input id="nota" maxlength="120" placeholder="Para que te compres lo que tú quieras">
       </label>
@@ -92,6 +93,8 @@
       </label>
       <label class="casilla"><input id="musica" type="checkbox" checked> Música navideña de fondo</label>
     </section>
+
+    <p class="ayuda nota-partes">La tarjeta muestra solo lo que llenes: fotos, mensaje y vale. Necesita al menos una de las tres.</p>
 
     <section class="bloque" id="bloque-acepto">
       <label class="casilla acepto"><input id="acepto" type="checkbox">

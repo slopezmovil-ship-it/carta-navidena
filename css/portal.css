@@ -70,3 +70,4 @@ input[type="file"], [hidden] { display: none !important; }
 .acepto input { flex: none; margin-top: 2px; }
 .credito { text-align: center; color: rgba(255,246,224,.55); font-size: .8rem; margin-top: 26px; }
 .credito a { color: rgba(245,199,107,.85); font-weight: 800; text-decoration: none; }
+.nota-partes { color: rgba(255,246,224,.8); text-align: center; margin: 0 6px 12px; }
