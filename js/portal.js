@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const $ = (s) => document.querySelector(s);
-  const MAX_FOTOS = 3;
+  const MAX_FOTOS = 1;
   let maxFotos = MAX_FOTOS; // una tarjeta vieja con más fotos las conserva, pero no puede agregar
   const params = new URLSearchParams(location.search);
   let fotos = []; // { archivo?: File, url?: string, vista: string, pie: string }
@@ -61,7 +61,7 @@
       pie.addEventListener("input", () => { f.pie = pie.value; });
       const ctl = document.createElement("div"); ctl.className = "foto-controles";
       const btn = (txt, fn, cls) => { const b = document.createElement("button"); b.type = "button"; b.textContent = txt; if (cls) b.className = cls; b.onclick = fn; ctl.appendChild(b); return b; };
-      btn("★ Cuadro", () => { cuadro = i; pintarFotos(); }, i === cuadro ? "activo" : "");
+      if (fotos.length > 1) btn("★ Cuadro", () => { cuadro = i; pintarFotos(); }, i === cuadro ? "activo" : "");
       if (i > 0) btn("↑", () => { [fotos[i - 1], fotos[i]] = [fotos[i], fotos[i - 1]]; if (cuadro === i) cuadro--; else if (cuadro === i - 1) cuadro++; pintarFotos(); });
       if (i < fotos.length - 1) btn("↓", () => { [fotos[i + 1], fotos[i]] = [fotos[i], fotos[i + 1]]; if (cuadro === i) cuadro++; else if (cuadro === i + 1) cuadro--; pintarFotos(); });
       btn("Quitar", () => { fotos.splice(i, 1); if (cuadro > i) cuadro--; pintarFotos(); }, "quitar");
@@ -72,7 +72,8 @@
   $("#selector").addEventListener("change", (e) => {
     const nuevos = [...e.target.files].filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
     const lugar = Math.max(0, maxFotos - fotos.length);
-    if (nuevos.length > lugar) avisar(lugar ? `Solo caben ${maxFotos} fotos; se agregaron las primeras ${lugar}.` : `Ya tienes el máximo de ${maxFotos} fotos.`);
+    const nFotos = (n) => `${n} ${n === 1 ? "foto" : "fotos"}`;
+    if (nuevos.length > lugar) avisar(lugar ? `Solo caben ${nFotos(maxFotos)}; se agregó lo que cabía.` : `Ya tienes el máximo (${nFotos(maxFotos)}). Para cambiarla, quita la que está y agrega otra.`);
     nuevos.slice(0, lugar).forEach((archivo) => {
       const f = { archivo, vista: URL.createObjectURL(archivo), pie: "" };
       // Se prepara de una vez: en Android el archivo elegido puede dejar de poder leerse más tarde

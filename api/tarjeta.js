@@ -25,9 +25,9 @@ function publico(t) {
   return resto;
 }
 
-const MAX_FOTOS = 3;
+const MAX_FOTOS = 1;
 
-// maxFotos: 3 para tarjetas nuevas; las que ya tenían más conservan su cantidad (sin poder pasarla)
+// maxFotos: 1 para tarjetas nuevas; las que ya tenían más conservan su cantidad (sin poder pasarla)
 function limpiar(d, enlace, maxFotos = MAX_FOTOS) {
   d = d && typeof d === "object" ? d : {};
   const fotos = (Array.isArray(d.fotos) ? d.fotos : [])

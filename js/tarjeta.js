@@ -174,7 +174,7 @@ function confeti(cantidad) {
 function iniciarFotos() {
   activar("#etapa-fotos");
   const btn = $("#btn-foto");
-  btn.textContent = "📸 Tomar la primera foto";
+  btn.textContent = datos.fotos.length === 1 ? "📸 Tomar la foto" : "📸 Tomar la primera foto";
   $(".contador").textContent = `${datos.fotos.length} ${datos.fotos.length === 1 ? "foto" : "fotos"} para ti`;
   btn.onclick = () => {
     if (fotoActual < datos.fotos.length) revelarFoto(fotoActual++);
